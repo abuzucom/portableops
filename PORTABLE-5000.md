@@ -27,7 +27,7 @@ Only an active human provides authorization. Confirm before destructive or state
 
 ## Workflow
 
-* **Test-first:** Write a failing test before implementing changes. Verify failure, then verify pass. Never mock the unit under test.
+* **Test-first:** Write a failing test before implementing changes. Verify failure before implementation. Verify success after implementation. Never mock the unit under test.
 * **Lint clean:** Run repository linters. Resolve reported lint errors.
 * **Keep checks active:** Never add inline suppressions to pass. Fix underlying defects. Report unresolvable conflicts.
 * **Safe editing and retry discipline:** Use literal search-and-replace or full-file rewrites. Avoid unanchored regex substitutions. Analyze failures before retrying. Change strategy rather than repeating failed commands.
