@@ -1,0 +1,33 @@
+name: policy-checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        # Pin to the v7.0.1 commit to guard against tag rewrites.
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - name: Test policy checkers
+        run: python3 -m unittest discover -s tests
+
+      - name: Check policy sizes
+        run: python3 scripts/check_policy_size.py --root .
+
+      - name: Check policy files for non-ASCII characters
+        run: |
+          if LC_ALL=C grep -nP '[^\x00-\x7F]' AGENTS.md PORTABLE-5000.md; then
+            echo "::error::Non-ASCII characters found. Replace them with 7-bit ASCII."
+            exit 1
+          fi
+          echo "All policy files are 7-bit ASCII."
