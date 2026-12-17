@@ -26,7 +26,7 @@ jobs:
 
       - name: Check policy files for non-ASCII characters
         run: |
-          if LC_ALL=C grep -nP '[^\x00-\x7F]' AGENTS.md PORTABLE-5000.md; then
+          if LC_ALL=C grep -nP '[^\x00-\x7F]' AGENTS.md PORTABLE-5000.md PORTABLE-2000.md; then
             echo "::error::Non-ASCII characters found. Replace them with 7-bit ASCII."
             exit 1
           fi

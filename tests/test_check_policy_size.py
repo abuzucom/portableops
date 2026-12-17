@@ -25,10 +25,13 @@ def load_checker() -> ModuleType:
 check_policy_size = load_checker()
 
 
-def write_policy_files(root: Path, agents_bytes: int, portable_bytes: int) -> None:
+def write_policy_files(root: Path, agents_bytes: int, portable_bytes: int,
+                       compact_bytes: int | None = None) -> None:
     """Write ASCII policy files of the given sizes under root."""
     (root / "AGENTS.md").write_bytes(b"a" * agents_bytes)
     (root / "PORTABLE-5000.md").write_bytes(b"p" * portable_bytes)
+    if compact_bytes is not None:
+        (root / "PORTABLE-2000.md").write_bytes(b"c" * compact_bytes)
 
 
 def run_script(*args: str) -> subprocess.CompletedProcess:
@@ -43,14 +46,30 @@ class TestLimits(unittest.TestCase):
     def test_limits_match_policy(self):
         self.assertEqual(check_policy_size.POLICY_LIMITS["AGENTS.md"], 32768)
         self.assertEqual(check_policy_size.POLICY_LIMITS["PORTABLE-5000.md"], 5000)
+        self.assertEqual(check_policy_size.POLICY_LIMITS["PORTABLE-2000.md"], 2000)
 
 
 class TestCheckMode(unittest.TestCase):
     def test_passes_at_exact_limits(self):
         with tempfile.TemporaryDirectory() as tmp:
-            write_policy_files(Path(tmp), 32768, 5000)
+            write_policy_files(Path(tmp), 32768, 5000, 2000)
             result = run_script("--root", tmp)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_fails_one_byte_over_compact_limit(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            write_policy_files(Path(tmp), 100, 100, 2001)
+            result = run_script("--root", tmp)
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("PORTABLE-2000.md is 2,001 bytes", result.stdout)
+        self.assertIn("AGENT DIRECTIVE", result.stdout)
+
+    def test_fails_when_compact_policy_missing(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            write_policy_files(Path(tmp), 100, 100)
+            result = run_script("--root", tmp)
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("PORTABLE-2000.md is missing", result.stdout)
 
     def test_fails_one_byte_over_portable_limit(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -92,6 +111,13 @@ class TestJsonReport(unittest.TestCase):
             {"name": "PORTABLE-5000.md", "bytes": 4321, "limit": 5000},
         ])
 
+    def test_report_includes_compact_file(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            write_policy_files(Path(tmp), 1, 2, 3)
+            result = run_script("--json", tmp)
+        report = json.loads(result.stdout)
+        self.assertIn({"name": "PORTABLE-2000.md", "bytes": 3, "limit": 2000}, report["targets"])
+
     def test_report_skips_missing_file(self):
         with tempfile.TemporaryDirectory() as tmp:
             (Path(tmp) / "PORTABLE-5000.md").write_bytes(b"p" * 10)
@@ -119,6 +145,13 @@ class TestRenderMarkdown(unittest.TestCase):
         self.assertIn("| `PORTABLE-5000.md` | 4,995 | 5,000 | 5 | 99.9% |", body)
         self.assertIn("**Status:** Within limits.", body)
         self.assertIn("AGENT DIRECTIVE", body)
+
+    def test_comment_shows_compact_file_row(self):
+        result = self.render_report({"schema": 1, "targets": [
+            {"name": "PORTABLE-2000.md", "bytes": 1990, "limit": 2000},
+        ]})
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("| `PORTABLE-2000.md` | 1,990 | 2,000 | 10 | 99.5% |", result.stdout)
 
     def test_comment_flags_over_limit_with_negative_headroom(self):
         result = self.render_report({"schema": 1, "targets": [

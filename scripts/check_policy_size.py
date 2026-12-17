@@ -11,11 +11,13 @@ import json
 import sys
 from pathlib import Path
 
-# The portable policy targets instruction fields capped at 5000 characters.
-# The full policy limit matches the abuzucom/agents canonical policy limit.
+# The portable policies target instruction fields capped at 5000 and 2000
+# characters. The full policy limit matches the abuzucom/agents canonical
+# policy limit.
 POLICY_LIMITS = {
     "AGENTS.md": 32 * 1024,
     "PORTABLE-5000.md": 5000,
+    "PORTABLE-2000.md": 2000,
 }
 REPORT_SCHEMA = 1
 REPORT_KEYS = frozenset(("schema", "targets"))
