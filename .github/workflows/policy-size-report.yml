@@ -58,7 +58,7 @@ jobs:
 
             // Keep this list in step with POLICY_LIMITS in
             // scripts/check_policy_size.py.
-            const policyFiles = ['AGENTS.md', 'PORTABLE-5000.md'];
+            const policyFiles = ['AGENTS.md', 'PORTABLE-5000.md', 'PORTABLE-2000.md'];
             const watched = new Set(policyFiles);
             const maxFileBytes = 1024 * 1024;
 
