@@ -1,0 +1,82 @@
+# Runs an abuzucom/agents-personas 1.19.1 review when a maintainer adds a
+# <persona>-scan-requested label. Each new push to a labeled pull request
+# reviews again. pull_request_target runs this file from the base branch.
+# Keep each workflow pin and personas_ref on the same commit.
+
+name: persona-review-labels
+
+"on":
+  pull_request_target:
+    types: [labeled, synchronize, unlabeled]
+
+concurrency:
+  group: persona-review-labels-${{ github.event.pull_request.number }}-${{ github.event.label.name || 'push' }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  adorno:
+    if: >-
+      contains(github.event.pull_request.labels.*.name, 'adorno-scan-requested') &&
+      (github.event.action != 'unlabeled' || github.event.label.name == 'stop-requested')
+    permissions:
+      checks: write
+      contents: read
+      pull-requests: write
+    uses: abuzucom/agents-personas/.github/workflows/adorno-ui-review.yml@e66cbfd223eecf1172cb9bcefe9e4f8038acb631
+    with:
+      personas_ref: "e66cbfd223eecf1172cb9bcefe9e4f8038acb631"
+    secrets:
+      MODEL_API_KEY: ${{ secrets.OLLAMA_API_KEY }}
+
+  generay:
+    if: >-
+      contains(github.event.pull_request.labels.*.name, 'generay-scan-requested') &&
+      (github.event.action != 'unlabeled' || github.event.label.name == 'stop-requested')
+    permissions:
+      checks: write
+      contents: read
+      pull-requests: write
+    uses: abuzucom/agents-personas/.github/workflows/generay-time-review.yml@e66cbfd223eecf1172cb9bcefe9e4f8038acb631
+    with:
+      personas_ref: "e66cbfd223eecf1172cb9bcefe9e4f8038acb631"
+    secrets:
+      MODEL_API_KEY: ${{ secrets.OLLAMA_API_KEY }}
+
+  havel:
+    if: >-
+      contains(github.event.pull_request.labels.*.name, 'havel-scan-requested') &&
+      (github.event.action != 'unlabeled' || github.event.label.name == 'stop-requested')
+    permissions:
+      checks: write
+      contents: read
+      pull-requests: write
+    uses: abuzucom/agents-personas/.github/workflows/havel-privacy-review.yml@e66cbfd223eecf1172cb9bcefe9e4f8038acb631
+    with:
+      personas_ref: "e66cbfd223eecf1172cb9bcefe9e4f8038acb631"
+      # Declare the regime scope, for example "eu, us". An empty value
+      # reviews the baseline classes alone and notes the unchecked regimes.
+      regimes: ""
+    secrets:
+      MODEL_API_KEY: ${{ secrets.OLLAMA_API_KEY }}
+
+  freeman:
+    if: >-
+      contains(github.event.pull_request.labels.*.name, 'freeman-scan-requested') &&
+      (github.event.action != 'unlabeled' || github.event.label.name == 'stop-requested')
+    permissions:
+      checks: write
+      contents: read
+      pull-requests: write
+    uses: abuzucom/agents-personas/.github/workflows/freeman-tests-review.yml@e66cbfd223eecf1172cb9bcefe9e4f8038acb631
+    with:
+      personas_ref: "e66cbfd223eecf1172cb9bcefe9e4f8038acb631"
+      # Declare critical flows, for example "checkout, login". Freeman
+      # labels each other flow inferred and caps it at NEEDS-HUMAN.
+      critical_flows: ""
+      test_layout: ""
+      include_advisory: false
+    secrets:
+      MODEL_API_KEY: ${{ secrets.OLLAMA_API_KEY }}

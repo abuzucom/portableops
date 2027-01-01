@@ -1,0 +1,44 @@
+# Runs the abuzucom/agents-personas 1.19.1 foucault and euler reviews on every
+# pull request after the policy-checks workflow finishes. The workflow_run trigger keeps
+# this file on default branch code, so a pull request cannot edit the reviewer.
+# Keep each workflow pin and personas_ref on the same commit.
+
+name: persona-review
+
+"on":
+  workflow_run:
+    workflows: [policy-checks]
+    types: [completed]
+
+concurrency:
+  group: persona-review-${{ github.event.workflow_run.head_sha }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  foucault:
+    if: github.event.workflow_run.event == 'pull_request'
+    permissions:
+      checks: write
+      contents: read
+      pull-requests: write
+    uses: abuzucom/agents-personas/.github/workflows/foucault-security-review.yml@e66cbfd223eecf1172cb9bcefe9e4f8038acb631
+    with:
+      personas_ref: "e66cbfd223eecf1172cb9bcefe9e4f8038acb631"
+    secrets:
+      MODEL_API_KEY: ${{ secrets.OLLAMA_API_KEY }}
+
+  euler:
+    if: github.event.workflow_run.event == 'pull_request'
+    permissions:
+      checks: write
+      contents: read
+      pull-requests: write
+    uses: abuzucom/agents-personas/.github/workflows/euler-quality-review.yml@e66cbfd223eecf1172cb9bcefe9e4f8038acb631
+    with:
+      personas_ref: "e66cbfd223eecf1172cb9bcefe9e4f8038acb631"
+      exclude_paths: "tests/**"
+    secrets:
+      MODEL_API_KEY: ${{ secrets.OLLAMA_API_KEY }}
