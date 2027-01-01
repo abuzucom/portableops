@@ -23,3 +23,8 @@ Run the checks locally:
 python3 -m unittest discover -s tests
 python3 scripts/check_policy_size.py --root .
 ```
+
+## Roadmap
+
+The roadmap lives in GitHub issues. The [task index](https://github.com/abuzucom/portableops/issues/4) shows
+which tasks can start now.
